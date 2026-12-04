@@ -36,7 +36,7 @@ To update an existing install, `git pull` and run `.\qwen38.ps1 install` again. 
 ## Requirements
 
 - AMD Radeon AI PRO R9700, gfx1201, 32 GB. This build targets that card.
-- Windows 11 with WSL2 and an AMD PRO driver supporting WSL. Tested with PRO 26.7.1.
+- **Windows 11 24H2 or newer (WDDM 3.2)** with WSL2 and an AMD PRO driver supporting WSL — the configuration the benchmarks in `docs/BENCHMARKS.md` were taken on. On 21H2 (WDDM 3.0) every transposed bf16 GEMM falls back to a ~4 s kernel and the server idles at 0.1 tok/s; 22H2/23H2 (WDDM 3.1) is untested. See [docs/WSL2-HOST-NOTES.md](docs/WSL2-HOST-NOTES.md). Verified with PRO 26.10 (32.0.31044.16) on build 26300.
 - At least 64 GB RAM recommended and approximately 65 GB free Linux disk space for models, images, build layers and caches.
 - Approximately 35 GB of initial downloads. Model downloads resume if interrupted.
 
@@ -126,6 +126,11 @@ Historical short coding prompts measured about 125–134 tok/s, while harder lon
 
 | Symptom | Action |
 |---|---|
+| Decode around 0.1 tok/s, or the server never warms up | Host is older than Windows 11 24H2 / WDDM 3.2. See [docs/WSL2-HOST-NOTES.md](docs/WSL2-HOST-NOTES.md) §1 |
+| Container disappears minutes after a successful `start` | The WSL distro exits with the last `wsl.exe` client. Keep a session alive (§2) |
+| Context below 180k after a restart | A stopped container does not return VRAM; run `wsl --shutdown` between restarts (§3) |
+| `GPU_RECOVERY_REQUIRED: abnormal shutdown (exit=255)` | The container was killed instead of drained. `docker rm -f`, `wsl --shutdown`, start again (§3) |
+| Want more decode throughput | `RADIANCE_FAST_DRAFT=1` with `RADIANCE_DRAFT_TAU=0.30` (§6) |
 | GPU bridge missing | Check the AMD WSL driver and update WSL; this installer does not reset or terminate WSL |
 | Insufficient VRAM | Close GPU-heavy applications and retry with the normal profile |
 | Context below 180k after compilation | The server stops cleanly; retry with the warmed cache |
